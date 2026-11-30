@@ -345,7 +345,12 @@ export function ApplyPage() {
             className="application-form-section application-answer contribution-field"
             aria-label="Twój własny wkład"
           >
-            <Field label="Co w opisanym projekcie zrobiłaś lub zrobiłeś samodzielnie? Jedno zdanie.">
+            {job.project?.firstProject.trim() && (
+              <p className="contribution-project">
+                <strong>Projekt z ogłoszenia:</strong> {job.project.firstProject}
+              </p>
+            )}
+            <Field label="Co w podobnym zadaniu zrobiłaś lub zrobiłeś samodzielnie? Jedno zdanie.">
               <Textarea
                 disabled={submitted}
                 ref={contributionInput}

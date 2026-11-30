@@ -38,6 +38,14 @@ export type Company = {
   logoUrl?: string;
 };
 
+/** Concrete first project described by the employer (prototype P6). */
+export type JobProject = {
+  firstProject: string;
+  decisionScope: string;
+  team: string;
+  process: string;
+};
+
 export type Job = {
   id: string;
   slug: string;
@@ -61,6 +69,7 @@ export type Job = {
   publishedAt: string;
   expiryAt: string;
   verificationStatus: "unverified" | "editorial" | "employer_verified";
+  project?: JobProject;
 };
 
 export type JobWithCompany = Job & { company: Company };

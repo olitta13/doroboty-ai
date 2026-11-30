@@ -138,7 +138,13 @@
       "publicationStatus": "published",
       "publishedAt": "2026-09-16T09:00:00.000Z",
       "expiryAt": "2026-11-16T23:59:59.000Z",
-      "verificationStatus": "unverified"
+      "verificationStatus": "unverified",
+      "project": {
+        "firstProject": "Wybierzemy jeden powtarzalny krok w pracy finansów lub obsługi klienta, zmierzymy, ile dziś zajmuje, i zbudujesz jego automatyzację z ręczną ścieżką obsługi błędów. Po pierwszym kwartale rozwiązanie ma być używane, mieć instrukcję i ustalonego właściciela utrzymania.",
+        "decisionScope": "Ty rozpisujesz proces z użytkownikami i decydujesz, jak zbudować automatyzację w n8n lub Make. Który krok usprawniamy, ustalasz z właścicielem procesu.",
+        "team": "Osoby z finansów i obsługi klienta, które dziś ręcznie przepisują dane i przekazują zgłoszenia. W integracjach wspiera Cię inżynier, a za proces odpowiada jego właściciel.",
+        "process": "Rozmowa o Twoim wcześniejszym usprawnieniu (wystarczy opis lub schemat bez danych klientów), potem spotkanie z zespołem."
+      }
     },
     {
       "id": "20000000-0000-4000-8000-000000000005",

@@ -12,6 +12,8 @@ import {
   seniorityLabels,
   contractLabels,
 } from "@/features/jobs/presentation";
+import { jobProjectFields } from "@/features/jobs/job-project";
+import type { JobProject } from "@/features/jobs/types";
 import { currentPerson, jobSchema } from "./model";
 import { usePrototype } from "./store";
 import { Field } from "./workspace";
@@ -54,7 +56,7 @@ export function EmployerJobs() {
                     to={`/app/kandydaci?oferta=${job.id}`}
                     className={buttonVariants({ size: "sm" })}
                   >
-                    Krótka lista kandydatów
+                    Zdania kandydatów
                   </Link>
                   <Link
                     to={`/oferty/${job.slug}`}
@@ -73,6 +75,7 @@ export function EmployerJobs() {
     </>
   );
 }
+const MIN_PROJECT_FIELD_LENGTH = 10;
 export function EmployerJobEditor() {
   const { id } = useParams();
   const { state, run } = usePrototype();
@@ -84,6 +87,9 @@ export function EmployerJobEditor() {
   const [description, setDescription] = useState(existing?.description ?? "");
   const [source, setSource] = useState(existing?.sourceBrief ?? "");
   const [generated, setGenerated] = useState(existing?.generatedDescription ?? "");
+  const [project, setProject] = useState<JobProject>(
+    existing?.project ?? { firstProject: "", decisionScope: "", team: "", process: "" },
+  );
   const [approved, setApproved] = useState(false);
   const [error, setError] = useState("");
   if (id !== "nowa" && !existing) return <NotFound />;
@@ -92,6 +98,12 @@ export function EmployerJobEditor() {
     setError("");
     if (!approved) {
       setError("Zatwierdź opis przed publikacją.");
+      return;
+    }
+    if (jobProjectFields.some(({ key }) => project[key].trim().length < MIN_PROJECT_FIELD_LENGTH)) {
+      setError(
+        `Opisz pierwszy projekt: wypełnij cztery pola (pierwszy projekt, zakres decyzji, zespół, przebieg rekrutacji), każde w co najmniej ${MIN_PROJECT_FIELD_LENGTH} znakach.`,
+      );
       return;
     }
     const data = new FormData(e.currentTarget);
@@ -105,6 +117,7 @@ export function EmployerJobEditor() {
       description,
       sourceBrief: source,
       generatedDescription: generated,
+      project,
       category: data.get("category"),
       function: data.get("function"),
       remoteStatus: data.get("remoteStatus"),
@@ -202,6 +215,34 @@ export function EmployerJobEditor() {
             </Button>
           </section>
         )}
+        <fieldset className="job-project-fields">
+          <legend>Pierwszy projekt w tej roli</legend>
+          <p>
+            Kandydat zobaczy te cztery pola w ogłoszeniu i odniesie do nich zdanie o własnym
+            wkładzie.
+          </p>
+          {jobProjectFields.map(({ key, label, hint }) => (
+            <div key={key} className="field">
+              <Field label={label}>
+                <Textarea
+                  required
+                  rows={3}
+                  minLength={MIN_PROJECT_FIELD_LENGTH}
+                  maxLength={2000}
+                  aria-describedby={`project-${key}-hint`}
+                  value={project[key]}
+                  onChange={(e) => {
+                    setProject({ ...project, [key]: e.target.value });
+                    setApproved(false);
+                  }}
+                />
+              </Field>
+              <span id={`project-${key}-hint`} className="text-sm text-muted-foreground">
+                {hint}
+              </span>
+            </div>
+          ))}
+        </fieldset>
         <Field label="Krótkie podsumowanie">
           <Textarea
             required

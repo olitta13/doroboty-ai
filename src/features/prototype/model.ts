@@ -28,6 +28,12 @@ const companySchema = z.object({
     .regex(/^\/(?!\/)/)
     .optional(),
 });
+export const jobProjectSchema = z.object({
+  firstProject: text,
+  decisionScope: text,
+  team: text,
+  process: text,
+});
 export const jobSchema = z
   .object({
     id,
@@ -56,6 +62,8 @@ export const jobSchema = z
     verificationStatus: z.enum(["unverified", "editorial", "employer_verified"]),
     sourceBrief: text.optional(),
     generatedDescription: text.optional(),
+    /** Concrete first project described by the employer (prototype P6); absent in older saves. */
+    project: jobProjectSchema.optional(),
   })
   .refine(
     (job) =>
@@ -362,7 +370,7 @@ export function transition(
       s.jobs[index] = job;
     } else s.jobs.unshift(job);
   } else if (action.type === "seed_shortlist") {
-    // SIMULATION: prepared synthetic applicants for testing the shortlist.
+    // SIMULATION: prepared synthetic applicants for test E3 (prototype P6).
     const p = employer();
     const job = s.jobs.find((x) => x.id === action.jobId && x.companyId === p.companyId);
     if (!job) return fail("Wybierz ofertę własnej firmy.");
@@ -376,7 +384,7 @@ export function transition(
           headline: `${demo.headline} · przykładowa osoba`,
           bio: "",
           location: "Warszawa",
-          cv: `${demo.name} — ${demo.headline}\nPrzykładowe CV przygotowane do testu krótkiej listy. Dane syntetyczne.`,
+          cv: `${demo.name} — ${demo.headline}\nPrzykładowe CV przygotowane do testu. Dane syntetyczne.`,
           exampleScore: demo.score,
           exampleSummary: demo.summary,
         });
@@ -392,7 +400,7 @@ export function transition(
           companyId: job.companyId,
           jobTitle: job.title,
           candidateName: demo.name,
-          cv: `${demo.name} — ${demo.headline}\nPrzykładowe CV przygotowane do testu krótkiej listy. Dane syntetyczne.`,
+          cv: `${demo.name} — ${demo.headline}\nPrzykładowe CV przygotowane do testu. Dane syntetyczne.`,
           answer: demo.answer,
           contribution: demo.contribution,
           sourceNotes: "",

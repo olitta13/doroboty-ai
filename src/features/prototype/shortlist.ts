@@ -3,163 +3,75 @@ import { MIN_CONTRIBUTION_LENGTH } from "./constants";
 export { MIN_CONTRIBUTION_LENGTH };
 
 /**
- * Shortlist by own contribution (prototype P1).
+ * Candidate sentences about their own contribution (prototype P6).
  *
- * SIMULATION: the order is a transparent rule over the candidate's own sentence,
- * not a model judgement and not a hiring probability. It rewards a concrete
- * first-person action, a clear boundary against other people's work and a number,
- * and penalises vague phrasing. Employers always keep access to all applications.
+ * The employer reads every open application's sentence verbatim. The portal does not
+ * rank, label or score the sentences: the order is a stable pseudo-random shuffle by
+ * application ID, so it follows neither submission time nor Match Score. Employers
+ * always keep access to all applications.
  */
-export const SHORTLIST_SIZE = 5;
-
-export type ContributionSignal = "own-action" | "boundary" | "numbers" | "vague";
-
-export const contributionSignalLabels: Record<ContributionSignal, string> = {
-  "own-action": "Konkretna własna czynność",
-  boundary: "Oddziela pracę innych",
-  numbers: "Liczby lub skala",
-  vague: "Ogólnikowe sformułowania",
-};
-
-const LETTERS = "a-ząćęłńóśźż";
-const ownAction = new RegExp(
-  `(^|[^${LETTERS}])(sama|sam|samodzielnie)([^${LETTERS}]|$)|[${LETTERS}]+(łam|łem)([^${LETTERS}]|$)`,
-  "iu",
-);
-const beingOnly = /(^|\s)(byłam|byłem)(\s|$)/iu;
-const otherPeople = new RegExp(
-  `(^|[^${LETTERS}])(zespół|zespołu|it|kolega|koleżanka|dyrektor[${LETTERS}]*|partner[${LETTERS}]*|radca|radczyni)([^${LETTERS}]|$)`,
-  "iu",
-);
-const thirdPersonPast = new RegExp(`[${LETTERS}]+ł(a)?([^${LETTERS}]|$)`, "iu");
-const vague =
-  /(częścią zespołu|wspierałem|wspierałam|transformacj[aęi] ai|wiele zespołów|innowacyjn|kompleksow|synergi)/iu;
-
-export function contributionSignals(sentence: string): ContributionSignal[] {
-  const text = sentence.trim();
-  if (!text) return [];
-  const signals: ContributionSignal[] = [];
-  const withoutBeing = text.replace(beingOnly, " ");
-  if (ownAction.test(withoutBeing)) signals.push("own-action");
-  if (otherPeople.test(text) && thirdPersonPast.test(text)) signals.push("boundary");
-  if (/\d/.test(text)) signals.push("numbers");
-  if (vague.test(text)) signals.push("vague");
-  return signals;
-}
-
-export function contributionRank(sentence: string): number {
-  const text = sentence.trim();
-  if (text.length < MIN_CONTRIBUTION_LENGTH) return 0;
-  const signals = contributionSignals(text);
-  let score = text.length <= 260 ? 2 : 1;
-  if (signals.includes("own-action")) score += 3;
-  if (signals.includes("boundary")) score += 2;
-  if (signals.includes("numbers")) score += 1;
-  if (signals.includes("vague")) score -= 4;
-  return Math.max(0, score);
-}
-
 const closedStages = new Set(["rejected", "withdrawn", "hired"]);
 
-export type ShortlistEntry = {
-  application: Application;
-  rank: number;
-  signals: ContributionSignal[];
-};
-
-/** Splits one job's applications into the shortlist and the rest, without hiding anyone. */
-export function buildShortlist(applications: Application[]) {
-  const described = applications
-    .filter(
-      (a) => !closedStages.has(a.stage) && a.contribution.trim().length >= MIN_CONTRIBUTION_LENGTH,
-    )
-    .map((application) => ({
-      application,
-      rank: contributionRank(application.contribution),
-      signals: contributionSignals(application.contribution),
-    }))
-    .sort(
-      (a, b) =>
-        b.rank - a.rank ||
-        a.application.events[0].at.localeCompare(b.application.events[0].at) ||
-        a.application.id.localeCompare(b.application.id),
-    );
-  const shortlist = described.slice(0, SHORTLIST_SIZE);
-  const shortlisted = new Set(shortlist.map((x) => x.application.id));
-  const withoutContribution = applications.filter(
-    (a) => !closedStages.has(a.stage) && a.contribution.trim().length < MIN_CONTRIBUTION_LENGTH,
-  );
-  const others = applications.filter((a) => !shortlisted.has(a.id));
-  return { shortlist, others, withoutContribution };
+/** FNV-1a hash used only to produce a stable, neutral display order. */
+function neutralOrderKey(value: string) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
 }
 
-/** Prepared synthetic applicants used to test the shortlist (SIMULATION, not real people). */
+/** Splits one job's applications into those with a sentence (neutral order) and the rest. */
+export function buildSentenceList(applications: Application[]) {
+  const open = applications.filter((a) => !closedStages.has(a.stage));
+  const described = open
+    .filter((a) => a.contribution.trim().length >= MIN_CONTRIBUTION_LENGTH)
+    .sort((a, b) => neutralOrderKey(a.id) - neutralOrderKey(b.id) || a.id.localeCompare(b.id));
+  const withoutContribution = open.filter(
+    (a) => a.contribution.trim().length < MIN_CONTRIBUTION_LENGTH,
+  );
+  const shown = new Set(described.map((a) => a.id));
+  const others = applications.filter((a) => !shown.has(a.id));
+  return { described, others, withoutContribution };
+}
+
+const demoAnswer =
+  "Interesuje mnie praca blisko ludzi, którzy korzystają z nowych narzędzi. Chętnie opowiem o swoim doświadczeniu na rozmowie.";
+const demoHeadline = "Specjalista ds. usprawnień procesów";
+const demoSummary = "Przykładowe zgłoszenie do testu. Dane syntetyczne.";
+
+/**
+ * Prepared synthetic applicants for test E3 (SIMULATION, not real people).
+ * Sentences are draft sentences from the fictional AIPH3 course data; names, CVs and
+ * answers are synthetic and deliberately neutral, and scores are equal so nothing hints.
+ * The answer key is documented in docs/tasks/p6-project-in-job-posting.md, not in the UI.
+ */
 export const demoApplicants = [
-  {
-    key: "julia",
-    name: "Julia Mazur",
-    headline: "Product Manager · procesy rekrutacyjne",
-    score: 78,
-    contribution:
-      "Sama przeprowadziłam 12 wywiadów z rekruterami i na ich podstawie zaprojektowałam nowy proces oceny zgłoszeń; integrację z systemem ATS zrobił zespół IT.",
-    answer:
-      "Prowadziłam discovery dla narzędzia do oceny zgłoszeń. Chętnie pokażę, jak z wywiadów powstały kryteria oceny i co zmieniło się w procesie.",
-    summary: "Doświadczenie w badaniach i projektowaniu procesów. Warto dopytać o pomiar efektów.",
-  },
-  {
-    key: "piotr",
-    name: "Piotr Lewandowski",
-    headline: "Head of AI Transformation",
-    score: 93,
-    contribution:
-      "Odpowiadałem za transformację AI w organizacji i wspierałem wiele zespołów we wdrażaniu innowacyjnych rozwiązań.",
-    answer:
-      "Mam szerokie doświadczenie w transformacji cyfrowej i wdrażaniu AI w dużych organizacjach. Lubię pracę z interesariuszami.",
-    summary: "Szeroki zakres odpowiedzialności. Własny wkład w konkretne wdrożenie niejasny.",
-  },
-  {
-    key: "ola",
-    name: "Aleksandra Krawczyk",
-    headline: "Product Owner · obsługa klienta",
-    score: 81,
-    contribution:
-      "Napisałam specyfikację i prompty asystenta do odpowiedzi na zgłoszenia klientów; model i budżet wybierał dyrektor produktu.",
-    answer:
-      "Rozwijałam asystenta dla zespołu obsługi klienta. Mogę opowiedzieć, jak testowaliśmy odpowiedzi i jakie były ograniczenia.",
-    summary: "Praktyka w pracy z asystentem AI. Warto dopytać o wyniki użycia.",
-  },
-  {
-    key: "kamil",
-    name: "Kamil Wójcik",
-    headline: "Product Analyst · automatyzacja",
-    score: 88,
-    contribution:
-      "Zmierzyłem, że po wdrożeniu asystenta czas odpowiedzi spadł z 9 do 4 godzin, i przygotowałem raport dla zarządu.",
-    answer:
-      "Specjalizuję się w mierzeniu efektów wdrożeń. W ostatnim projekcie odpowiadałem za analizę danych przed i po zmianie.",
-    summary: "Mocny w analityce efektów. Mniej informacji o pracy produktowej.",
-  },
-  {
-    key: "natalia",
-    name: "Natalia Pawlak",
-    headline: "Product Designer · AI",
-    score: 70,
-    contribution:
-      "Przygotowałam i przetestowałam z 5 użytkownikami prototyp wyszukiwarki dokumentów; backend budował kolega z zespołu.",
-    answer:
-      "Łączę projektowanie z testami użytkowników. Chętnie pokażę prototyp i wnioski z testów.",
-    summary: "Doświadczenie w prototypowaniu i testach. Warto dopytać o zakres produktowy.",
-  },
-  {
-    key: "michal",
-    name: "Michał Grabowski",
-    headline: "AI Product Lead",
-    score: 95,
-    contribution: "Byłem częścią zespołu, który zbudował platformę AI.",
-    answer:
-      "Od kilku lat pracuję przy produktach AI. Znam cały cykl życia produktu i współpracę z inżynierami.",
-    summary: "Wysoka ocena tekstu. Własny wkład nieopisany.",
-  },
-] as const;
+  [
+    "adam",
+    "Adam Kaczmarek",
+    "Wprowadziłem zmianę w pracy zespołu i sprawdzałem, jak ludzie z niej korzystają.",
+  ],
+  ["bartosz", "Bartosz Wieczorek", "Zrobiłem demonstrację rozwiązania na własnych danych."],
+  ["cezary", "Cezary Majewski", "Odpowiadałem za przejście od prototypu do codziennej pracy."],
+  ["damian", "Damian Olszewski", "Pisałem instrukcje do prototypu."],
+  ["emil", "Emil Jaworski", "Zmieniłem konkretny krok procesu z właścicielem operacji."],
+  ["filip", "Filip Malinowski", "Uczestniczyłem w warsztatach i tworzyłem przykładowe prompty."],
+  [
+    "grzegorz",
+    "Grzegorz Pawłowski",
+    "Prowadziłem obserwacje procesu, rozmowy z użytkownikami i wdrożenie w jednym zespole.",
+  ],
+  ["hubert", "Hubert Sikora", "Przygotowałem opis możliwych zastosowań i prezentację dla zespołu."],
+].map(([key, name, contribution]) => ({
+  key,
+  name,
+  contribution,
+  headline: demoHeadline,
+  score: 72,
+  answer: demoAnswer,
+  summary: demoSummary,
+}));
 
 export const DEMO_PREFIX = "demo-";
