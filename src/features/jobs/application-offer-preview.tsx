@@ -1,6 +1,7 @@
 import { ChevronDown, MapPin } from "lucide-react";
 import { CompanyLogo } from "./company-logo";
 import { JobDescription } from "./job-description";
+import { hasJobProject, JobProjectFacts } from "./job-project";
 import { SalaryFact } from "./salary-fact";
 import { categoryLabels, remoteLabels, seniorityLabels } from "./presentation";
 import type { JobWithCompany } from "./types";
@@ -36,6 +37,12 @@ export function ApplicationOfferPreview({ job }: { job: JobWithCompany }) {
         </div>
       </dl>
       <p className="application-offer-summary">{job.summary}</p>
+      {hasJobProject(job.project) && (
+        <section className="application-project" aria-labelledby="application-project-title">
+          <h3 id="application-project-title">Pierwszy projekt w tej roli</h3>
+          <JobProjectFacts project={job.project} compact />
+        </section>
+      )}
       <details className="application-description">
         <summary>
           Pełny opis oferty

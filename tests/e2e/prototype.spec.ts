@@ -7,7 +7,7 @@ async function choose(page: Page, name: string) {
   await page.goto("/#/auth/sign-in");
   await page.getByRole("button", { name: `Wejdź jako ${name}`, exact: true }).click();
 }
-const CONTRIBUTION = "Co w opisanym projekcie zrobiłaś lub zrobiłeś samodzielnie? Jedno zdanie.";
+const CONTRIBUTION = "Co w podobnym zadaniu zrobiłaś lub zrobiłeś samodzielnie? Jedno zdanie.";
 async function fillContribution(page: Page) {
   await page
     .getByLabel(CONTRIBUTION)
@@ -114,6 +114,22 @@ test("published job → saved offer/draft → submitted application → employer
   await page.getByRole("button", { name: "Użyj propozycji" }).click();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Opublikuj ofertę" }).click();
+  // Prototype P6: the four first-project fields are required before publication.
+  await expect(page).toHaveURL(/#\/app\/oferty\/nowa$/);
+  await expect(page.getByLabel("Pierwszy projekt", { exact: true })).toHaveJSProperty(
+    "validity.valueMissing",
+    true,
+  );
+  const project = {
+    "Pierwszy projekt": "Prototyp automatyzacji odpowiedzi dla zespołu obsługi klienta.",
+    "Zakres decyzji": "Sama decydujesz o zakresie badań i kształcie prototypu.",
+    Zespół: "Dwie osoby z obsługi klienta i inżynier integracji.",
+    "Przebieg rekrutacji": "Rozmowa o projekcie, potem spotkanie z zespołem.",
+  };
+  for (const [label, value] of Object.entries(project))
+    await page.getByLabel(label, { exact: true }).fill(value);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Opublikuj ofertę" }).click();
   await expect(
     page.getByRole("link", { name: "Product Designer do automatyzacji", exact: true }),
   ).toBeVisible();
@@ -123,6 +139,10 @@ test("published job → saved offer/draft → submitted application → employer
   await page.getByRole("button", { name: "Szukaj", exact: true }).click();
   await page.reload();
   await page.getByRole("link", { name: "Product Designer do automatyzacji", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Pierwszy projekt w tej roli", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(project["Zakres decyzji"], { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Zapisz ofertę", exact: true }).click();
   await page.getByRole("link", { name: "Aplikuj", exact: true }).click();
   const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
@@ -1104,4 +1124,27 @@ test("footer tells visitors where to report a problem", async ({ page }) => {
     "https://github.com/olitta13/doroboty-ai/issues/new?template=bug.yml",
   );
   await expect(report).toHaveAttribute("rel", "noreferrer");
+});
+
+test("employer reads candidate sentences without ranking, labels or Match Score (P6)", async ({
+  page,
+}) => {
+  await choose(page, "Karolina Wiśniewska");
+  await page.goto("/#/oferty/ai-operations-specialist");
+  await expect(
+    page.getByRole("heading", { name: "Pierwszy projekt w tej roli", exact: true }),
+  ).toBeVisible();
+  await page.goto("/#/app/oferty");
+  await page.getByRole("link", { name: "Zdania kandydatów" }).nth(1).click();
+  await expect(page.getByRole("tab", { name: "Zdania kandydatów", selected: true })).toBeVisible();
+  await page.getByRole("button", { name: "Dodaj zgłoszenia do testu" }).click();
+  const panel = page.getByRole("tabpanel", { name: "Zdania kandydatów" });
+  await expect(panel.locator(".contribution-quote")).toHaveCount(8);
+  await expect(panel).toContainText("Pisałem instrukcje do prototypu.");
+  await expect(panel.getByText(/Match Score/)).toHaveCount(0);
+  await expect(panel.getByText("Konkretna własna czynność")).toHaveCount(0);
+  await expect(panel.getByLabel(/^Miejsce /)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Dodaj zgłoszenia do testu" })).toHaveCount(0);
+  await panel.getByRole("link", { name: "Damian Olszewski", exact: true }).click();
+  await expect(page.getByText("Pisałem instrukcje do prototypu.").first()).toBeVisible();
 });

@@ -338,7 +338,7 @@
   background: var(--gui-canvas);
 }
 
-/* P1 · shortlist by own contribution (Poster People roles: paper, ink, one contour, editorial serif) */
+/* P6 · candidate sentences read verbatim (Poster People roles: paper, ink, one contour, editorial serif) */
 .contribution-quote {
   margin: 0 0 var(--gui-space-l);
   padding: 0 0 0 var(--gui-space-m);
@@ -400,23 +400,6 @@
   padding: 0;
   list-style: none;
 }
-.shortlist-card-head {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--gui-space-m);
-  margin-bottom: var(--gui-space-m);
-}
-.shortlist-rank {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--gui-text);
-  border-radius: 50%;
-  font-family: var(--font-display);
-  font-size: 1.125rem;
-}
 .shortlist-who {
   display: grid;
   min-width: 0;
@@ -438,17 +421,6 @@
   justify-content: space-between;
   gap: var(--gui-space-s, 12px);
 }
-.shortlist-signals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gui-space-xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.shortlist-signals span {
-  border: 1px solid var(--gui-text);
-}
 .shortlist-rest {
   margin: var(--gui-space-m) 0 0;
 }
@@ -461,11 +433,57 @@
   font-size: 13px;
   color: var(--gui-text-muted-accessible);
 }
-@media (max-width: 640px) {
-  .shortlist-card-head {
-    grid-template-columns: auto 1fr;
-  }
-  .shortlist-score {
-    grid-column: 1 / -1;
-  }
+
+/* P6 · concrete first project in a job posting */
+.job-project {
+  display: grid;
+  gap: var(--gui-space-m);
+  margin: 0;
+}
+.job-project dt {
+  font-weight: 600;
+  color: var(--gui-text);
+}
+.job-project dd {
+  margin: var(--gui-space-xxs) 0 0;
+  line-height: 1.75;
+  color: var(--gui-text-muted-accessible);
+  overflow-wrap: anywhere;
+}
+.job-project-compact {
+  gap: var(--gui-space-s);
+  font-size: 14px;
+}
+.job-project-fields {
+  display: grid;
+  gap: var(--gui-space-m);
+  margin: 0;
+  padding: var(--gui-space-m);
+  border: 1px solid var(--gui-text);
+  border-radius: var(--gui-radius-s);
+}
+.job-project-fields legend {
+  padding: 0 var(--gui-space-xxs);
+  font-weight: 600;
+}
+.job-project-fields > p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--gui-text-muted-accessible);
+}
+.application-project {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--gui-edge);
+}
+.application-project h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.contribution-project {
+  margin: 0 0 var(--gui-space-s);
+  padding: var(--gui-space-s);
+  border-left: 3px solid var(--gui-text);
+  font-size: 14px;
+  line-height: 1.6;
 }

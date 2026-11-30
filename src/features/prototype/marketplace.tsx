@@ -14,6 +14,7 @@ import { JobCard } from "@/features/jobs/job-card";
 import { JobFiltersForm } from "@/features/jobs/job-filters";
 import { JobPagination } from "@/features/jobs/job-pagination";
 import { JobDescription } from "@/features/jobs/job-description";
+import { hasJobProject, JobProjectFacts } from "@/features/jobs/job-project";
 import { filterJobs, parseJobFilters } from "@/features/jobs/filters";
 import { paginateJobs, jobListingHref } from "@/features/jobs/pagination";
 import {
@@ -332,7 +333,13 @@ export function JobPage() {
   const location = useLocation();
   useEffect(() => {
     const target =
-      location.hash === "#role" ? "role" : location.hash === "#employer" ? "employer" : null;
+      location.hash === "#role"
+        ? "role"
+        : location.hash === "#employer"
+          ? "employer"
+          : location.hash === "#projekt"
+            ? "projekt"
+            : null;
     if (!target) return;
     // Run after the shell's route focus handling, including direct deep links.
     const frame = requestAnimationFrame(() => {
@@ -453,10 +460,21 @@ export function JobPage() {
         </aside>
         <div className="pp-offer-description">
           <nav className="pp-offer-section-nav" aria-label="Sekcje oferty">
+            {hasJobProject(job.project) && (
+              <Link to={{ pathname: `/oferty/${job.slug}`, hash: "#projekt" }}>
+                Pierwszy projekt
+              </Link>
+            )}
             <Link to={{ pathname: `/oferty/${job.slug}`, hash: "#role" }}>O roli</Link>
             <Link to={{ pathname: `/oferty/${job.slug}`, hash: "#employer" }}>O firmie</Link>
           </nav>
           <div className="pp-offer-reading">
+            {hasJobProject(job.project) && (
+              <section id="projekt" tabIndex={-1} className="pp-offer-section">
+                <h2>Pierwszy projekt w tej roli</h2>
+                <JobProjectFacts project={job.project} />
+              </section>
+            )}
             <section id="role" tabIndex={-1} className="pp-offer-section">
               <h2>O roli</h2>
               <JobDescription description={job.description} />
